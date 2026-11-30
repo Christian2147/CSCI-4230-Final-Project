@@ -56,7 +56,7 @@ ECC_Point ecc_point_double(ECC_Curve *curve, ECC_Point *point);
 // Multiply by scaler
 ECC_Point ecc_scalar_multiply(ECC_Curve *curve, const ECC_Int *scalar, ECC_Point *point);
 
-// Key generation functions still needed
+// Key generation functions
 ECC_Int ecc_generate_private_key(const ECC_Int *n);
 ECC_KeyPair ecc_generate_keypair(const ECC_Curve *curve);
 
