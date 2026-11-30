@@ -189,6 +189,10 @@ ECC_Int ecc_int_from_bytes(const uint8_t bytes[32]) {
 }
 
 // Performs (a + b) mod p
+// Precondition:
+// 0 <= a < p
+// 0 <= b < p
+// Made this limitation because ECC operates within a finite field
 ECC_Int ecc_mod_add(const ECC_Int *a, const ECC_Int *b, const ECC_Int *p) {
     // b - p
     ECC_Int p_minus_b = ecc_int_sub(p, b);
@@ -211,6 +215,10 @@ ECC_Int ecc_mod_add(const ECC_Int *a, const ECC_Int *b, const ECC_Int *p) {
 }
 
 // Perform (a - b) mod p
+// Precondition:
+// 0 <= a < p
+// 0 <= b < p
+// Made this limitation because ECC operates within a finite field
 ECC_Int ecc_mod_sub(const ECC_Int *a, const ECC_Int *b, const ECC_Int *p) {
     int compare_result = ecc_int_compare(a, b);
 
@@ -233,6 +241,10 @@ ECC_Int ecc_mod_sub(const ECC_Int *a, const ECC_Int *b, const ECC_Int *p) {
 }
 
 // Perform (a * b) mod p
+// Precondition:
+// 0 <= a < p
+// 0 <= b < p
+// Made this limitation because ECC operates within a finite field
 ECC_Int ecc_mod_mul(const ECC_Int *a, const ECC_Int *b, const ECC_Int *p) {
     ECC_Int result = ecc_zero();
     ECC_Int current = *a;
@@ -252,5 +264,64 @@ ECC_Int ecc_mod_mul(const ECC_Int *a, const ECC_Int *b, const ECC_Int *p) {
     }
 
     return result;
+}
+
+// Calculate a^exponent mod p
+static ECC_Int ecc_mod_pow(const ECC_Int *a, const ECC_Int *exponent, const ECC_Int *p) {
+    // Start with 1
+    ECC_Int result = ecc_one();
+    ECC_Int base = *a;
+
+    // Loop through all 256 bits
+    for (int i = 0; i < 256; i++) {
+        // Get the current bit
+        int bit = ecc_int_get_bit(exponent, i);
+
+        // If bit is 1, multiply by the current square
+        if (bit) {
+            result = ecc_mod_mul(&result, &base, p);
+        }
+
+        // Uses repeated squaring
+        base = ecc_mod_mul(&base, &base, p);
+    }
+
+    return result;
+}
+
+// Calculates result = a^(-1) mod p
+// Fermats little therom: a^(-1) = a^(p - 2) mod p
+// Preconditions:
+// p MUST be prime
+// a != 0
+// p > 1
+// a < p
+int ecc_mod_inverse(const ECC_Int *a, const ECC_Int *p, ECC_Int *result) {
+    ECC_Int one = ecc_one();
+
+    // p > 1
+    if (ecc_int_is_zero(p) || ecc_int_compare(p, &one) <= 0) {
+        return 0;
+    }
+
+    // a < p
+    if (ecc_int_compare(a, p) >= 0) {
+        return 0;
+    }
+
+    // a != 0
+    if (ecc_int_is_zero(a)) {
+        return 0;
+    }
+
+    // Calculate p - 2
+    ECC_Int two = {{2, 0, 0, 0}};
+    ECC_Int exponent = ecc_int_sub(p, &two);
+
+    // Calculate a^(p - 2) mod p
+    *result = ecc_mod_pow(a, &exponent, p);
+
+    // Return success
+    return 1;
 }
 
