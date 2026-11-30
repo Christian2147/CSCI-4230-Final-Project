@@ -42,7 +42,7 @@ ECC_Int ecc_int_from_bytes(const uint8_t bytes[32]);
 ECC_Int ecc_mod_add(const ECC_Int *a, const ECC_Int *b, const ECC_Int *p);
 ECC_Int ecc_mod_sub(const ECC_Int *a, const ECC_Int *b, const ECC_Int *p);
 ECC_Int ecc_mod_mul(const ECC_Int *a, const ECC_Int *b, const ECC_Int *p);
-ECC_Int ecc_mod_inverse(const ECC_Int *a, const ECC_Int *p);
+int ecc_mod_inverse(const ECC_Int *a, const ECC_Int *p, ECC_Int *result);
 
 // Check if point belongs to curve
 int ecc_is_on_curve(ECC_Curve *curve, ECC_Point *point);
