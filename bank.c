@@ -115,6 +115,9 @@ int main(void) {
         else if (choice == 3) { // Check Balance
             snprintf(response, sizeof(response), "Current balance: $%.2f", acctBalance);
         }
+        else {
+            snprintf(response, sizeof(response), "Unknown command.");
+        }
 
         printf("ATM: %s\n", buffer);
 
