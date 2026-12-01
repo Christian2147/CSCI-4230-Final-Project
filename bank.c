@@ -112,6 +112,9 @@ int main(void) {
                 snprintf(response, sizeof(response), "Invalid withdrawal amount.");
             }
         } 
+        else if (choice == 3) { // Check Balance
+            snprintf(response, sizeof(response), "Current balance: $%.2f", acctBalance);
+        }
 
         printf("ATM: %s\n", buffer);
 
