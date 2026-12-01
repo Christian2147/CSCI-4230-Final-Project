@@ -67,6 +67,9 @@ int main(void) {
     // Connection success message
     printf("ATM connected!\n");
 
+    // Set amount of money contained in bank account
+    double acctBalance = 1000.00;
+
     // Establish secure channel here
 
     while (1) {
@@ -80,10 +83,40 @@ int main(void) {
             break;
         }
 
+        int choice = 0;
+        double amount = 0.0;
+
+        char response[BUFFER_SIZE];
+
+        // Parse "<choice> <amount>" from buffer
+        int parsed = sscanf(buffer, "%d %lf", &choice, &amount);
+
+        // Deposit
+        if (choice == 1) {
+            if (parsed == 2 && amount > 0) {
+                acctBalance += amount;
+                snprintf(response, sizeof(response), "Deposited $%.2f. New balance: $%.2f", amount, acctBalance);
+            } else {
+                snprintf(response, sizeof(response), "Invalid deposit amount.");
+            }
+        } 
+        else if (choice == 2) { // Withdraw
+            if (parsed == 2 && amount > 0) {
+                if (amount <= acctBalance) {
+                    acctBalance -= amount;
+                    snprintf(response, sizeof(response), "Withdrew $%.2f. New balance: $%.2f", amount, acctBalance);
+                } else {
+                    snprintf(response, sizeof(response), "Insufficient funds. Balance: $%.2f", acctBalance);
+                }
+            } else {
+                snprintf(response, sizeof(response), "Invalid withdrawal amount.");
+            }
+        } 
+
         printf("ATM: %s\n", buffer);
 
         // Send test response for now
-        const char *response = "Message received by bank.";
+        const char *testResponse = "Message received by bank.";
 
         int send_value = send(client_fd, response, strlen(response), 0);
 
