@@ -89,34 +89,3 @@ void sha256(const uint8_t *data, size_t len, uint8_t hash[SHA256_CHUNK_SIZE]) {
     }
 }
 
-void hmac_sha256(const uint64_t key_limbs[4], const uint8_t *data, size_t len, uint8_t mac[SHA256_CHUNK_SIZE]) {
-    uint8_t key[SHA256_BLOCK_SIZE] = {0};
-    // Serialize the 256-bit (32-byte) ECC shared secret X-coordinate as the HMAC key
-    for (int i = 0; i < 4; i++) {
-        for (int b = 0; b < 8; b++) {
-            key[i * 8 + b] = (uint8_t)(key_limbs[i] >> (b * 8));
-        }
-    }
-
-    uint8_t ipad[SHA256_BLOCK_SIZE];
-    uint8_t opad[SHA256_BLOCK_SIZE];
-    for (int i = 0; i < SHA256_BLOCK_SIZE; i++) {
-        ipad[i] = key[i] ^ 0x36;
-        opad[i] = key[i] ^ 0x5c;
-    }
-
-    // Inner hash: SHA256(ipad || data)
-    uint8_t inner_buf[SHA256_BLOCK_SIZE + 1024];
-    memcpy(inner_buf, ipad, SHA256_BLOCK_SIZE);
-    memcpy(inner_buf + SHA256_BLOCK_SIZE, data, len);
-
-    uint8_t inner_hash[SHA256_CHUNK_SIZE];
-    sha256(inner_buf, SHA256_BLOCK_SIZE + len, inner_hash);
-
-    // Outer hash: SHA256(opad || inner_hash)
-    uint8_t outer_buf[SHA256_BLOCK_SIZE + SHA256_CHUNK_SIZE];
-    memcpy(outer_buf, opad, SHA256_BLOCK_SIZE);
-    memcpy(outer_buf + SHA256_BLOCK_SIZE, inner_hash, SHA256_CHUNK_SIZE);
-
-    sha256(outer_buf, sizeof(outer_buf), mac);
-}
