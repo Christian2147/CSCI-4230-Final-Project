@@ -3,6 +3,8 @@
 #include <string.h>
 #include <unistd.h>
 #include <arpa/inet.h>
+#include "ecc.h"
+#include "des.h"
 
 #define PORT 8080
 #define BUFFER_SIZE 1024
@@ -67,6 +69,47 @@ int main(void) {
     // Connection success message
     printf("ATM connected!\n");
 
+    // KEY EXCHANGE 
+    // Definition of standard secp256k1 curve
+    ECC_Curve curve = {
+        .p  = {{0xFFFFFFFEFFFFFC2FULL, 0xFFFFFFFFFFFFFFFFULL, 0xFFFFFFFFFFFFFFFFULL, 0xFFFFFFFFFFFFFFFFULL}},
+        .a  = {{0ULL, 0ULL, 0ULL, 0ULL}},
+        .b  = {{7ULL, 0ULL, 0ULL, 0ULL}},
+        .gx = {{0x59F2815B16F81798ULL, 0x029BFCDB2DCE28D9ULL, 0x55A06295CE870B07ULL, 0x79BE667EF9DCBBACULL}},
+        .gy = {{0x9C47D08FFB10D4B8ULL, 0xFD17B448A6855419ULL, 0x5DA4FBFC0E1108A8ULL, 0x483ADA7726A3C465ULL}},
+        .n  = {{0xBFD25E8CD0364141ULL, 0xBAAEDCE6AF48A03BULL, 0xFFFFFFFFFFFFFFFEULL, 0xFFFFFFFFFFFFFFFFULL}}
+    };
+    ECC_KeyPair bank_keys = ecc_generate_keypair(&curve);
+    ECC_Point atm_pub_key;
+
+    // Get ATM public key
+    if (recv(client_fd, &atm_pub_key, sizeof(ECC_Point), MSG_WAITALL) <= 0) {
+        printf("Failed to receive ATM public key.\n");
+        close(client_fd);
+        close(server_fd);
+        return 1;
+    }
+
+    // Confirm ATM public key is on curve
+    if (!ecc_is_on_curve(&curve, &atm_pub_key)) {
+        printf("Security Error: Invalid ATM public key!\n");
+        close(client_fd);
+        close(server_fd);
+        return 1;
+    }
+
+    // Send bank public key to ATM
+    if (send(client_fd, &bank_keys.public_key, sizeof(ECC_Point), 0) != sizeof(ECC_Point)) {
+        perror("send public key");
+        close(client_fd);
+        close(server_fd);
+        return 1;
+    }
+
+    // Get 256 bit shared secret: S = d_bank * Q_atm
+    ECC_Point shared_secret = ecc_scalar_multiply(&curve, &bank_keys.private_key, &atm_pub_key);
+    printf("Secure ECC + DES session established.\n");
+
     // Set amount of money contained in bank account
     double acctBalance = 1000.00;
 
@@ -75,7 +118,7 @@ int main(void) {
     while (1) {
         memset(buffer, 0, BUFFER_SIZE);
 
-        ssize_t bytes_received = recv(client_fd, buffer, BUFFER_SIZE - 1, 0);
+        ssize_t bytes_received = recv(client_fd, buffer, BUFFER_SIZE, 0);
         
         if (bytes_received <= 0) {
             printf("ATM disconnected.\n");
@@ -83,10 +126,14 @@ int main(void) {
             break;
         }
 
+        // Decrypt incoming 1024 byte command using DES
+        des_decrypt_buffer(buffer, BUFFER_SIZE, shared_secret.x.limb);
+        buffer[BUFFER_SIZE - 1] = '\0';
+
         int choice = 0;
         double amount = 0.0;
-
         char response[BUFFER_SIZE];
+        memset(response, 0, BUFFER_SIZE);
 
         // Parse "<choice> <amount>" from buffer
         int parsed = sscanf(buffer, "%d %lf", &choice, &amount);
@@ -123,10 +170,9 @@ int main(void) {
 
         printf("ATM: %s\n", buffer);
 
-        // Send test response for now
-        const char *testResponse = "Message received by bank.";
-
-        int send_value = send(client_fd, response, strlen(response), 0);
+        // Encrypt full 1024 byte response using DES and send
+        des_encrypt_buffer(response, BUFFER_SIZE, shared_secret.x.limb);
+        int send_value = send(client_fd, response, BUFFER_SIZE, 0);
 
         if (send_value < 0) {
             perror("send");
