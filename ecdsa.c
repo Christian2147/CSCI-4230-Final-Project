@@ -116,7 +116,7 @@ int ecdsa_verify(const ECC_Curve *curve, const ECC_Point *public_key, const ECC_
     int validation_check = ecc_int_compare(&result, signature_r);
 
     // Hceck if validation check passes
-    if (validation_check == 1) {
+    if (validation_check == 0) {
         return 1;
     }
     else {

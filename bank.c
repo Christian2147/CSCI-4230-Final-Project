@@ -7,6 +7,7 @@
 #include "des.h"
 #include "rng.h"
 #include "ecdhe.h"
+#include "ecdsa.h"
 #include "sha256.h"
 
 #define PORT 8080
@@ -110,18 +111,37 @@ int main(void) {
         return 1;
     }
 
-    // Hash handshake first
-
-    // Do ECDSA here
-    ECDSA_Signature signature;
+    // Hash handshake transcript: SHA256(atm_pub_key || bank_pub_key)
+    uint8_t transcript[sizeof(ECC_Point) * 2];
+    memcpy(transcript, &atm_pub_key, sizeof(ECC_Point));
+    memcpy(transcript + sizeof(ECC_Point), &bank_keys.public_key, sizeof(ECC_Point));
+    uint8_t hash_bytes[32];
+    sha256(transcript, sizeof(transcript), hash_bytes);
+    ECC_Int message_hash = ecc_int_from_bytes(hash_bytes);
 
     // Run ECDSA Sign
-    // Send ECDSA signiture to ATM
+    ECDSA_Signature signature;
+    if (!ecdsa_sign(&curve, &bank_keys.private_key, &message_hash, &signature.r, &signature.s)) {
+        printf("Error: ECDSA signing failed.\n");
+        free(buffer);
+        close(client_fd);
+        close(server_fd);
+        return EXIT_FAILURE;
+    }
+
+    // Send ECDSA signature to ATM
+    if (send(client_fd, &signature, sizeof(ECDSA_Signature), 0) != sizeof(ECDSA_Signature)) {
+        perror("send signature");
+        free(buffer);
+        close(client_fd);
+        close(server_fd);
+        return EXIT_FAILURE;
+    }
 
     // Get 256 bit shared secret: S = d_bank * Q_atm
     ECC_Point shared_secret;
     ecdhe_compute_shared_secret(&curve, &bank_keys.private_key, &atm_pub_key, &shared_secret);
-    printf("Secure ECC + DES session established.\n");
+    printf("Secure ECC + ECDSA + DES session established.\n");
 
     // Set amount of money contained in bank account
     double acctBalance = 1000.00;

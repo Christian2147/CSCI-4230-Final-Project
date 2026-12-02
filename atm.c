@@ -8,6 +8,7 @@
 #include "rng.h"
 #include "ecdhe.h"
 #include "ecdsa.h"
+#include "sha256.h"
 
 #define PORT 8080
 #define BUFFER_SIZE 1024
@@ -92,17 +93,36 @@ int main(void) {
         return 1;
     }
 
-    // Handle ECDSA Signiture here
+    // Get bank ECDSA signature
     ECDSA_Signature signature;
+    if (recv(client_socket, &signature, sizeof(ECDSA_Signature), MSG_WAITALL) <= 0) {
+        printf("Failed to receive Bank ECDSA signature.\n");
+        free(buffer);
+        close(client_socket);
+        return EXIT_FAILURE;
+    }
 
-    // Now recieve banks signiture and hash handshake
-    // Then verify
+    // Hash handshake transcript: SHA256(atm_pub_key || bank_pub_key)
+    uint8_t transcript[sizeof(ECC_Point) * 2];
+    memcpy(transcript, &atm_keys.public_key, sizeof(ECC_Point));
+    memcpy(transcript + sizeof(ECC_Point), &bank_pub_key, sizeof(ECC_Point));
+    uint8_t hash_bytes[32];
+    sha256(transcript, sizeof(transcript), hash_bytes);
+    ECC_Int message_hash = ecc_int_from_bytes(hash_bytes);
+
+    // Confirm signature using bank public key
+    if (!ecdsa_verify(&curve, &bank_pub_key, &message_hash, &signature.r, &signature.s)) {
+        printf("Security Error: Bank ECDSA signature verification failed!\n");
+        free(buffer);
+        close(client_socket);
+        return EXIT_FAILURE;
+    }
 
     // Get shared secret: S = d_atm * Q_bank
     ECC_Point shared_secret;
     ecdhe_compute_shared_secret(&curve, &atm_keys.private_key, &bank_pub_key, &shared_secret);
 
-    printf("Connected to bank!\n");
+    printf("Connected to bank! (ECDSA signature verified)\n");
 
     char amount_str[64];
 
