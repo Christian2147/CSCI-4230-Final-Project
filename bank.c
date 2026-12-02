@@ -7,6 +7,7 @@
 #include "des.h"
 #include "rng.h"
 #include "ecdhe.h"
+#include "sha256.h"
 
 #define PORT 8080
 #define BUFFER_SIZE 1024
