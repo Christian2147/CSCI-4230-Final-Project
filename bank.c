@@ -6,6 +6,7 @@
 #include "ecc.h"
 #include "des.h"
 #include "rng.h"
+#include "ecdhe.h"
 
 #define PORT 8080
 #define BUFFER_SIZE 1024
@@ -81,7 +82,7 @@ int main(void) {
         .n  = {{0xBFD25E8CD0364141ULL, 0xBAAEDCE6AF48A03BULL, 0xFFFFFFFFFFFFFFFEULL, 0xFFFFFFFFFFFFFFFFULL}}
     };
     rng_init();
-    ECC_KeyPair bank_keys = ecc_generate_keypair(&curve);
+    ECC_KeyPair bank_keys = ecdhe_generate_keypair(&curve);
     ECC_Point atm_pub_key;
 
     // Get ATM public key
@@ -109,7 +110,8 @@ int main(void) {
     }
 
     // Get 256 bit shared secret: S = d_bank * Q_atm
-    ECC_Point shared_secret = ecc_scalar_multiply(&curve, &bank_keys.private_key, &atm_pub_key);
+    ECC_Point shared_secret;
+    ecdhe_compute_shared_secret(&curve, &bank_keys.private_key, &atm_pub_key, &shared_secret);
     printf("Secure ECC + DES session established.\n");
 
     // Set amount of money contained in bank account

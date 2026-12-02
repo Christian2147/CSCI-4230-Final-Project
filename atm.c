@@ -6,6 +6,7 @@
 #include "ecc.h"
 #include "des.h"
 #include "rng.h"
+#include "ecdhe.h"
 
 #define PORT 8080
 #define BUFFER_SIZE 1024
@@ -66,7 +67,7 @@ int main(void) {
         .n  = {{0xBFD25E8CD0364141ULL, 0xBAAEDCE6AF48A03BULL, 0xFFFFFFFFFFFFFFFEULL, 0xFFFFFFFFFFFFFFFFULL}}
     };
     rng_init();
-    ECC_KeyPair atm_keys = ecc_generate_keypair(&curve);
+    ECC_KeyPair atm_keys = ecdhe_generate_keypair(&curve);
     ECC_Point bank_pub_key;
 
     // Send ATM public key to bank
@@ -91,7 +92,8 @@ int main(void) {
     }
 
     // Get shared secret: S = d_atm * Q_bank
-    ECC_Point shared_secret = ecc_scalar_multiply(&curve, &atm_keys.private_key, &bank_pub_key);
+    ECC_Point shared_secret;
+    ecdhe_compute_shared_secret(&curve, &atm_keys.private_key, &bank_pub_key, &shared_secret);
 
     printf("Connected to bank!\n");
 
