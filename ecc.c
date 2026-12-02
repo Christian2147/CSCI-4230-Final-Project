@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include <stdint.h>
 #include "ecc.h"
+#include "rng.h"
 
 // Return completely 0ed out 256 bit integer
 static ECC_Int ecc_zero(void) {
@@ -475,11 +476,35 @@ ECC_Point ecc_scalar_multiply(ECC_Curve *curve, const ECC_Int *scalar, ECC_Point
     return result;
 }
 
+// Generates a private key
 ECC_Int ecc_generate_private_key(const ECC_Int *n) {
-    // WIP
+    ECC_Int private_key;
+
+    // Use our rng to generate a rpivate key
+    random(&private_key);
+
+    while (ecc_int_is_zero(&private_key) || ecc_int_compare(&private_key, n) >= 0) {
+        random(&private_key);
+    }
+
+    return private_key;
 }
 
+// Generates a public-private key pair
 ECC_KeyPair ecc_generate_keypair(const ECC_Curve *curve) {
-    // WIP
-}   
+    ECC_KeyPair keypair;
+
+    ECC_Point generator;
+    generator.x = curve->gx;
+    generator.y = curve->gy;
+    generator.infinity = 0;
+
+    // Generate private key
+    keypair.private_key = ecc_generate_private_key(&curve->n);
+
+    // Multiply by scaler for public key
+    keypair.public_key = ecc_scalar_multiply(curve, &keypair.private_key, &generator);
+
+    return keypair;
+}
 

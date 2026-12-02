@@ -5,6 +5,8 @@ static uint64_t seed = 4;
 
 void rng_init(void) {
     seed = (uint64_t)time(NULL);
+    seed ^= (uint64_t)clock() << 32;
+    seed ^= (uint64_t)getpid();
 }
 
 void random(ECC_Int *result) {

@@ -1,13 +1,7 @@
 #ifndef RNG_H
 #define RNG_H
 
-#include <stdint.h>
-
-#define ECC_LIMBS 4
-
-typedef struct {
-    uint64_t limb[ECC_LIMBS];
-} ECC_Int;
+#include "ecc.h"
 
 // Initializes the seed.
 void rng_init(void);
