@@ -1,5 +1,6 @@
 #include "rng.h"
 #include <time.h>
+#include <unistd.h>
 
 static uint64_t seed = 4;
 
@@ -9,7 +10,7 @@ void rng_init(void) {
     seed ^= (uint64_t)getpid();
 }
 
-void random(ECC_Int *result) {
+void rng_generate(ECC_Int *result) {
     for (int i = 0; i < ECC_LIMBS; i++) {
         uint64_t a = 16807;
         uint64_t m = 2147483647;

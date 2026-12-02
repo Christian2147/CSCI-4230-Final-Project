@@ -52,6 +52,7 @@ static ECC_Int ecc_int_add(const ECC_Int *a, const ECC_Int *b) {
         if (carry1 == 1 || carry2 == 1) {
             carry = 1;
         }
+        carry = (carry1 == 1 || carry2 == 1) ? 1 : 0;
     }
 
     return result;
@@ -90,6 +91,8 @@ static ECC_Int ecc_int_sub(const ECC_Int *a, const ECC_Int *b) {
         if (borrow1 == 1 || borrow2 == 1) {
             borrow = 1;
         }
+
+        borrow = (borrow1 == 1 || borrow2 == 1) ? 1 : 0;
     }
 
     // Return the final result
@@ -483,10 +486,10 @@ ECC_Int ecc_generate_private_key(const ECC_Int *n) {
     ECC_Int private_key;
 
     // Use our rng to generate a rpivate key
-    random(&private_key);
+    rng_generate(&private_key);
 
     while (ecc_int_is_zero(&private_key) || ecc_int_compare(&private_key, n) >= 0) {
-        random(&private_key);
+        rng_generate(&private_key);
     }
 
     return private_key;
@@ -505,7 +508,7 @@ ECC_KeyPair ecc_generate_keypair(const ECC_Curve *curve) {
     keypair.private_key = ecc_generate_private_key(&curve->n);
 
     // Multiply by scaler for public key
-    keypair.public_key = ecc_scalar_multiply(curve, &keypair.private_key, &generator);
+    keypair.public_key = ecc_scalar_multiply((ECC_Curve *)curve, &keypair.private_key, &generator);
 
     return keypair;
 }
