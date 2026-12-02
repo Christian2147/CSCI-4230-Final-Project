@@ -5,6 +5,7 @@
 #include <arpa/inet.h>
 #include "ecc.h"
 #include "des.h"
+#include "rng.h"
 
 #define PORT 8080
 #define BUFFER_SIZE 1024
@@ -79,6 +80,7 @@ int main(void) {
         .gy = {{0x9C47D08FFB10D4B8ULL, 0xFD17B448A6855419ULL, 0x5DA4FBFC0E1108A8ULL, 0x483ADA7726A3C465ULL}},
         .n  = {{0xBFD25E8CD0364141ULL, 0xBAAEDCE6AF48A03BULL, 0xFFFFFFFFFFFFFFFEULL, 0xFFFFFFFFFFFFFFFFULL}}
     };
+    rng_init();
     ECC_KeyPair bank_keys = ecc_generate_keypair(&curve);
     ECC_Point atm_pub_key;
 

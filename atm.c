@@ -5,7 +5,7 @@
 #include <arpa/inet.h>
 #include "ecc.h"
 #include "des.h"
-#include "des_tables.h" 
+#include "rng.h"
 
 #define PORT 8080
 #define BUFFER_SIZE 1024
@@ -65,6 +65,7 @@ int main(void) {
         .gy = {{0x9C47D08FFB10D4B8ULL, 0xFD17B448A6855419ULL, 0x5DA4FBFC0E1108A8ULL, 0x483ADA7726A3C465ULL}},
         .n  = {{0xBFD25E8CD0364141ULL, 0xBAAEDCE6AF48A03BULL, 0xFFFFFFFFFFFFFFFEULL, 0xFFFFFFFFFFFFFFFFULL}}
     };
+    rng_init();
     ECC_KeyPair atm_keys = ecc_generate_keypair(&curve);
     ECC_Point bank_pub_key;
 
@@ -147,7 +148,7 @@ int main(void) {
         // Recieve bank response
         memset(buffer, 0, BUFFER_SIZE);
 
-        ssize_t bytes_received = recv(client_socket, buffer, BUFFER_SIZE - 1, 0);
+        ssize_t bytes_received = recv(client_socket, buffer, BUFFER_SIZE, 0);
 
         if (bytes_received <= 0) {
             printf("Bank disconnected.\n");
