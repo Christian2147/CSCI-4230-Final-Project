@@ -39,6 +39,7 @@ int ecc_int_is_zero(const ECC_Int *value);
 ECC_Int ecc_int_from_bytes(const uint8_t bytes[32]);
 
 // Modular Arithmatic
+ECC_Int ecc_mod(const ECC_Int *a, const ECC_Int *modulus);
 ECC_Int ecc_mod_add(const ECC_Int *a, const ECC_Int *b, const ECC_Int *p);
 ECC_Int ecc_mod_sub(const ECC_Int *a, const ECC_Int *b, const ECC_Int *p);
 ECC_Int ecc_mod_mul(const ECC_Int *a, const ECC_Int *b, const ECC_Int *p);

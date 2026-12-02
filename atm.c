@@ -7,7 +7,7 @@
 #include "des.h"
 #include "rng.h"
 #include "ecdhe.h"
-#include "sha256.h"
+#include "ecdsa.h"
 
 #define PORT 8080
 #define BUFFER_SIZE 1024
@@ -91,6 +91,12 @@ int main(void) {
         close(client_socket);
         return 1;
     }
+
+    // Handle ECDSA Signiture here
+    ECDSA_Signature signature;
+
+    // Now recieve banks signiture and hash handshake
+    // Then verify
 
     // Get shared secret: S = d_atm * Q_bank
     ECC_Point shared_secret;

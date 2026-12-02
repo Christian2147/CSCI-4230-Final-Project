@@ -110,6 +110,14 @@ int main(void) {
         return 1;
     }
 
+    // Hash handshake first
+
+    // Do ECDSA here
+    ECDSA_Signature signature;
+
+    // Run ECDSA Sign
+    // Send ECDSA signiture to ATM
+
     // Get 256 bit shared secret: S = d_bank * Q_atm
     ECC_Point shared_secret;
     ecdhe_compute_shared_secret(&curve, &bank_keys.private_key, &atm_pub_key, &shared_secret);
