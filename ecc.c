@@ -327,19 +327,6 @@ int ecc_mod_inverse(const ECC_Int *a, const ECC_Int *p, ECC_Int *result) {
     return 1;
 }
 
-ECC_Point ecc_scalar_multiply(ECC_Curve *curve, const ECC_Int *scalar, ECC_Point *point) {
-    ECC_Point result = ecc_point_infinity();
-    ECC_Point current = *point;
-
-    for (int i = 0; i < 256; i++) {
-        if (ecc_int_get_bit(scalar, i)) {
-            result = ecc_point_add(curve, &result, &current);
-        }
-        current = ecc_point_double(curve, &current);
-    }
-    return result;
-}
-
 int ecc_is_on_curve(ECC_Curve *curve, ECC_Point *point) {
     if (point->infinity) return 1;
     // y^2 mod p
