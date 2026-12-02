@@ -186,6 +186,8 @@ ECC_Int ecc_int_from_bytes(const uint8_t bytes[32]) {
             result.limb[limb_index] = result.limb[limb_index] + shifted_byte;
         }
     }
+
+    return result;
 }
 
 // Performs (a + b) mod p
@@ -325,3 +327,28 @@ int ecc_mod_inverse(const ECC_Int *a, const ECC_Int *p, ECC_Int *result) {
     return 1;
 }
 
+ECC_Point ecc_scalar_multiply(ECC_Curve *curve, const ECC_Int *scalar, ECC_Point *point) {
+    ECC_Point result = ecc_point_infinity();
+    ECC_Point current = *point;
+
+    for (int i = 0; i < 256; i++) {
+        if (ecc_int_get_bit(scalar, i)) {
+            result = ecc_point_add(curve, &result, &current);
+        }
+        current = ecc_point_double(curve, &current);
+    }
+    return result;
+}
+
+int ecc_is_on_curve(ECC_Curve *curve, ECC_Point *point) {
+    if (point->infinity) return 1;
+    // y^2 mod p
+    ECC_Int lhs = ecc_mod_mul(&point->y, &point->y, &curve->p);
+    // x^3 + ax + b mod p
+    ECC_Int x2 = ecc_mod_mul(&point->x, &point->x, &curve->p);
+    ECC_Int x3 = ecc_mod_mul(&x2, &point->x, &curve->p);
+    ECC_Int ax = ecc_mod_mul(&curve->a, &point->x, &curve->p);
+    ECC_Int rhs = ecc_mod_add(&x3, &ax, &curve->p);
+    rhs = ecc_mod_add(&rhs, &curve->b, &curve->p);
+    return ecc_int_compare(&lhs, &rhs) == 0;
+}
