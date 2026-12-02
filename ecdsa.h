@@ -3,6 +3,11 @@
 
 #include "ecc.h"
 
+typedef struct {
+    ECC_Int r;
+    ECC_Int s;
+} ECDSA_Signature;
+
 ECC_KeyPair ecdsa_generate_keypair(const ECC_Curve *curve);
 
 // Sign message hash

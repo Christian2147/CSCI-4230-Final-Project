@@ -194,6 +194,33 @@ ECC_Int ecc_int_from_bytes(const uint8_t bytes[32]) {
     return result;
 }
 
+// Calculate a % modulus
+// Preconditions:
+// a < modulus
+// modulus != 0
+ECC_Int ecc_mod(const ECC_Int *a, const ECC_Int *modulus) {
+    // Start with input
+    ECC_Int result = *a;
+
+    // Modulus cant be 0
+    if (ecc_int_is_zero(modulus)) {
+        ECC_Int zero = ecc_zero();
+
+        return zero;
+    }
+
+    // repeated subtraction until result is smaller than modulus
+    while (ecc_int_compare(&result, modulus) >= 0) {
+        ECC_Int temp;
+
+        ecc_int_subtract(&result, modulus, &temp);
+
+        result = temp;
+    }
+
+    return result;
+}
+
 // Performs (a + b) mod p
 // Precondition:
 // 0 <= a < p
