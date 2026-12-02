@@ -1,12 +1,14 @@
 #include "rng.h"
 #include <time.h>
-#include <stdint.h>
 
+static uint64_t seed = 4;
 
-void random(ECC_int result) {
-    uint64_t seed = (uint64_t)time(NULL);
+void rng_init(void) {
+    seed = (uint64_t)time(NULL);
+}
 
-    for (int i = 0; i < 4; i++) {
+void random(ECC_Int *result) {
+    for (int i = 0; i < ECC_LIMBS; i++) {
         uint64_t a = 16807;
         uint64_t m = 2147483647;
         uint64_t c = 2095261271;
@@ -17,8 +19,6 @@ void random(ECC_int result) {
         seed = (a * seed + c) % m;
         uint64_t random_2 = seed;
 
-        result[i] = random_1 * random_2 * 3;
+        result->limb[i] = random_1 * random_2 * 3;
     }
-
-
 }
