@@ -100,7 +100,8 @@ int main(void) {
                 snprintf(response, sizeof(response), "Invalid deposit amount.");
             }
         } 
-        else if (choice == 2) { // Withdraw
+        // Withdraw
+        else if (choice == 2) { 
             if (parsed == 2 && amount > 0) {
                 if (amount <= acctBalance) {
                     acctBalance -= amount;
@@ -112,7 +113,8 @@ int main(void) {
                 snprintf(response, sizeof(response), "Invalid withdrawal amount.");
             }
         } 
-        else if (choice == 3) { // Check Balance
+        // Check Balance
+        else if (choice == 3) {
             snprintf(response, sizeof(response), "Current balance: $%.2f", acctBalance);
         }
         else {
