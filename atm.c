@@ -54,9 +54,11 @@ int main(void) {
 
     printf("Connected to bank!\n");
 
+    char amount_str[64];
+
     while(1) {
         // for now just exchange messages:
-        printf("\nEnter a message (or 'exit' to quit): ");
+        printf("\nDo Something:\n1. Deposit\n2. Withdraw\n3. Check Balance\n4. Quit\n\n");
 
         char* value = fgets(buffer, BUFFER_SIZE, stdin);
 
@@ -68,9 +70,24 @@ int main(void) {
 
         *(buffer + strcspn(buffer, "\n")) = '\0';
 
-        if (strcmp(buffer, "exit") == 0) {
+        if (strcmp(buffer, "4") == 0){
             break;
         }
+
+        if (strcmp(buffer, "1") == 0 || strcmp(buffer, "2") == 0) {
+            printf("Enter amount: $");
+            if (fgets(amount_str, sizeof(amount_str), stdin) == NULL) {
+                perror("fgets");
+                break;
+            }
+            *(amount_str + strcspn(amount_str, "\n")) = '\0';
+
+            // Buffer structured as "1 100.50" or "2 50.00"
+            char temp[BUFFER_SIZE];
+            snprintf(temp, sizeof(temp), "%s %s", buffer, amount_str);
+            strncpy(buffer, temp, BUFFER_SIZE - 1);
+            buffer[BUFFER_SIZE - 1] = '\0';
+        } 
 
         int send_value = send(client_socket, buffer, strlen(buffer), 0);
 
