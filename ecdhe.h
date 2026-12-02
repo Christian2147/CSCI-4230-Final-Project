@@ -11,7 +11,7 @@ int ecdhe_compute_shared_secret(
     const ECC_Curve *curve,
     const ECC_Int *private_key,
     const ECC_Point *remote_public_key,
-    ECC_Int *shared_secret
+    ECC_Point *shared_secret
 );
 
 #endif

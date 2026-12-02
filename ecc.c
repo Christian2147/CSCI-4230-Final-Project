@@ -211,9 +211,7 @@ ECC_Int ecc_mod(const ECC_Int *a, const ECC_Int *modulus) {
 
     // repeated subtraction until result is smaller than modulus
     while (ecc_int_compare(&result, modulus) >= 0) {
-        ECC_Int temp;
-
-        ecc_int_subtract(&result, modulus, &temp);
+        ECC_Int temp = ecc_int_sub(&result, modulus);
 
         result = temp;
     }
