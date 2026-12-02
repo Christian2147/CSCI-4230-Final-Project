@@ -325,3 +325,161 @@ int ecc_mod_inverse(const ECC_Int *a, const ECC_Int *p, ECC_Int *result) {
     return 1;
 }
 
+// Add 2 points on a given curve
+ECC_Point ecc_point_add(ECC_Curve *curve, ECC_Point *p1, ECC_Point *p2) {
+    // Infinity is identity element
+    if (p1->infinity) {
+        return *p2;
+    }
+
+    if (p2->infinity) {
+        return *p1;
+    }
+
+    int compare_result_x = ecc_int_compare(&p1->x, &p2->x);
+    int compare_result_y = ecc_int_compare(&p1->y, &p2->y);
+
+    // Handle double or inverse points if x coordinates match
+    if (compare_result_x == 0) {
+        if (compare_result_y != 0) {
+            ECC_Point infinity = ecc_point_infinity();
+
+            return infinity;
+        }
+        else {
+            ECC_Point double_point = ecc_point_double(curve, p1);
+
+            return double_point;
+        }
+    }
+
+    // Calculate the slope
+    // (y2 - y1)/(x2 - x1) mod p
+    ECC_Int numerator = ecc_mod_sub(&p2->y, &p1->y, &curve->p);
+    ECC_Int denominator = ecc_mod_sub(&p2->x, &p1->x, &curve->p);
+
+    // We must invert the denominator
+    ECC_Int denominator_inverse;
+    int inverse_status = ecc_mod_inverse(&denominator, &curve->p, &denominator_inverse);
+
+    // Check if inverse failed
+    if (inverse_status == 0) {
+        ECC_Point infinity = ecc_point_infinity();
+
+        return infinity;
+    }
+
+    // m = num * dem^-1 mod p
+    ECC_Int m = ecc_mod_mul(&numerator, &denominator_inverse, &curve->p);
+
+    // Getting m^2
+    ECC_Int m_squared = ecc_mod_mul(&m, &m, &curve->p);
+
+    // x3 = m^2 - x1 - x2 mod p
+    ECC_Int x3 = ecc_mod_sub(&m_squared, &p1->x, &curve->p);
+    x3 = ecc_mod_sub(&x3, &p2->x, &curve->p);
+
+    //y3 = m(x1 - x3) - y1 mod p
+    ECC_Int x1_minus_x3 = ecc_mod_sub(&p1->x, &x3, &curve->p);
+    ECC_Int y3 = ecc_mod_mul(&m, &x1_minus_x3, &curve->p);
+    y3 = ecc_mod_sub(&y3, &p1->y, &curve->p);
+
+    // Build result
+    ECC_Point result;
+    result.x = x3;
+    result.y = y3;
+    result.infinity = 0;
+
+    return result;
+}
+
+// Double a point on a given curve
+ECC_Point ecc_point_double(ECC_Curve *curve, ECC_Point *point) {
+    // The point cant be infinity
+    if (point->infinity) {
+        ECC_Point infinity = ecc_point_infinity();
+
+        return infinity;
+    }
+
+    // The y-coordinate cannot be 0
+    if (ecc_int_is_zero(&point->y)) {
+        ECC_Point infinity = ecc_point_infinity();
+
+        return infinity;
+    }
+
+    // Calculating slope m
+    // m = (3x^2 + a)/2y mod p
+
+    // Numerator = 3x^2 + a
+    ECC_Int x_squared = ecc_mod_mul(&point->x, &point->x, &curve->p);
+    ECC_Int three_x_squared = ecc_mod_add(&x_squared, &x_squared, &curve->p);
+    three_x_squared = ecc_mod_add(&three_x_squared, &x_squared, &curve->p);
+    ECC_Int numerator = ecc_mod_add( &three_x_squared, &curve->a, &curve->p);
+
+    // Denominator = 2y
+    ECC_Int denominator = ecc_mod_add(&point->y, &point->y, &curve->p);
+
+    // We must invert the denominator
+    ECC_Int denominator_inverse;
+    int inverse_status = ecc_mod_inverse(&denominator, &curve->p, &denominator_inverse);
+
+    // Check if inverse failed
+    if (inverse_status == 0) {
+        ECC_Point infinity = ecc_point_infinity();
+
+        return infinity;
+    }
+
+    // m = num * dem^-1 mod p
+    ECC_Int m = ecc_mod_mul(&numerator, &denominator_inverse, &curve->p);
+
+    // x3 = m^2 - 2x mod p
+    ECC_Int m_squared = ecc_mod_mul(&m, &m, &curve->p);
+    ECC_Int two_x = ecc_mod_add(&point->x, &point->x, &curve->p);
+    ECC_Int x3 = ecc_mod_sub(&m_squared, &two_x, &curve->p);
+
+    //y3 = m(x - x3) - y mod p
+    ECC_Int x_minus_x3 = ecc_mod_sub(&point->x, &x3, &curve->p);
+    ECC_Int y3 = ecc_mod_mul(&m, &x_minus_x3, &curve->p);
+    y3 = ecc_mod_sub(&y3, &point->y, &curve->p);
+
+    // Build and return result
+    ECC_Point result;
+    result.x = x3;
+    result.y = y3;
+    result.infinity = 0;
+
+    return result;
+}
+
+// Multiply a point by a scaler on a given curve
+ECC_Point ecc_scalar_multiply(ECC_Curve *curve, const ECC_Int *scalar, ECC_Point *point) {
+    ECC_Point result = ecc_point_infinity();
+    ECC_Point current = *point;
+
+    // Loop through all bits of the scaler
+    for (int i = 0; i < 256; i++) {
+        int bit = ecc_int_get_bit(scalar, i);
+
+        // If the bit == 1 -> add the current to the result
+        if (bit) {
+            result = ecc_point_add(curve, &result, &current);
+        }
+
+        // Double current everytime as we iterate through
+        current = ecc_point_double(curve, &current);
+    }
+
+    return result;
+}
+
+ECC_Int ecc_generate_private_key(const ECC_Int *n) {
+    // WIP
+}
+
+ECC_KeyPair ecc_generate_keypair(const ECC_Curve *curve) {
+    // WIP
+}   
+
