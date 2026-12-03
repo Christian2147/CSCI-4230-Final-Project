@@ -9,6 +9,7 @@
 #include "ecdhe.h"
 #include "ecdsa.h"
 #include "sha256.h"
+#include "hmac.h"
 
 #define PORT 8080
 #define BUFFER_SIZE 1024
@@ -85,6 +86,7 @@ int main(void) {
     };
     rng_init();
     ECC_KeyPair bank_keys = ecdhe_generate_keypair(&curve);
+    ECC_KeyPair bank_ecdsa_keys = ecdsa_generate_keypair(&curve);
     ECC_Point atm_pub_key;
 
     // Get ATM public key
@@ -103,9 +105,17 @@ int main(void) {
         return 1;
     }
 
-    // Send bank public key to ATM
+    // Send bank ECDSA public key to ATM
+    if (send(client_fd, &bank_ecdsa_keys.public_key, sizeof(ECC_Point), 0) != sizeof(ECC_Point)) {
+        perror("send ECDSA public key");
+        close(client_fd);
+        close(server_fd);
+        return EXIT_FAILURE;
+    }
+
+    // Send bank ECDHE public key to ATM
     if (send(client_fd, &bank_keys.public_key, sizeof(ECC_Point), 0) != sizeof(ECC_Point)) {
-        perror("send public key");
+        perror("send ECDHE public key");
         close(client_fd);
         close(server_fd);
         return 1;
@@ -121,7 +131,7 @@ int main(void) {
 
     // Run ECDSA Sign
     ECDSA_Signature signature;
-    if (!ecdsa_sign(&curve, &bank_keys.private_key, &message_hash, &signature.r, &signature.s)) {
+    if (!ecdsa_sign(&curve, &bank_ecdsa_keys.private_key, &message_hash, &signature.r, &signature.s)) {
         printf("Error: ECDSA signing failed.\n");
         free(buffer);
         close(client_fd);
@@ -143,6 +153,9 @@ int main(void) {
     ecdhe_compute_shared_secret(&curve, &bank_keys.private_key, &atm_pub_key, &shared_secret);
     printf("Secure ECC + ECDSA + DES session established.\n");
 
+    uint8_t mac_key[32];
+    sha256((const uint8_t *)&shared_secret.x, sizeof(ECC_Int), mac_key);
+
     // Set amount of money contained in bank account
     double acctBalance = 1000.00;
 
@@ -159,8 +172,23 @@ int main(void) {
             break;
         }
 
+        uint8_t received_mac[HMAC_SHA256_SIZE];
+
+        if (recv(client_fd, received_mac, HMAC_SHA256_SIZE, 0) != HMAC_SHA256_SIZE) {
+            printf("Failed to receive HMAC.\n");
+            break;
+        }
+
         // Decrypt incoming 1024 byte command using DES
         des_decrypt_buffer(buffer, BUFFER_SIZE, shared_secret.x.limb);
+
+        int verify_result = hmac_sha256_verify(mac_key, sizeof(mac_key), (uint8_t *)buffer, BUFFER_SIZE, received_mac);
+
+        if (verify_result == 0) {
+            printf("Security Error: HMAC verification failed!\n");
+            continue;
+        }
+
         buffer[BUFFER_SIZE - 1] = '\0';
 
         int choice = 0;
@@ -203,6 +231,14 @@ int main(void) {
 
         printf("ATM: %s\n", buffer);
 
+        uint8_t response_mac[HMAC_SHA256_SIZE];
+        int mac_status = hmac_sha256(mac_key, sizeof(mac_key), (uint8_t *)response, BUFFER_SIZE, response_mac);
+
+        if (mac_status == 0) {
+            printf("Failed to calculate response HMAC.\n");
+            break;
+        }
+
         // Encrypt full 1024 byte response using DES and send
         des_encrypt_buffer(response, BUFFER_SIZE, shared_secret.x.limb);
         int send_value = send(client_fd, response, BUFFER_SIZE, 0);
@@ -210,6 +246,13 @@ int main(void) {
         if (send_value < 0) {
             perror("send");
 
+            break;
+        }
+
+        int send_mac_value = send(client_fd, response_mac, HMAC_SHA256_SIZE, 0);
+
+        if (send_mac_value != HMAC_SHA256_SIZE) {
+            perror("send response MAC");
             break;
         }
     }

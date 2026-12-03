@@ -9,6 +9,7 @@
 #include "ecdhe.h"
 #include "ecdsa.h"
 #include "sha256.h"
+#include "hmac.h"
 
 #define PORT 8080
 #define BUFFER_SIZE 1024
@@ -70,6 +71,7 @@ int main(void) {
     };
     rng_init();
     ECC_KeyPair atm_keys = ecdhe_generate_keypair(&curve);
+    ECC_Point bank_ecdsa_pub_key;
     ECC_Point bank_pub_key;
 
     // Send ATM public key to bank
@@ -79,9 +81,26 @@ int main(void) {
         return 1;
     }
 
+    // Recieve ECDSA public key first
+    if (recv(client_socket, &bank_ecdsa_pub_key, sizeof(ECC_Point), 0) <= 0) {
+        printf("Failed to receive Bank ECDSA public key.\n");
+        free(buffer);
+        close(client_socket);
+        return EXIT_FAILURE;
+    }
+
+    // Validate ECDSA public key
+    if (!ecc_is_on_curve(&curve, &bank_ecdsa_pub_key)) {
+        printf("Security Error: Bank ECDSA public key is not on the curve!\n");
+        free(buffer);
+        close(client_socket);
+        return EXIT_FAILURE;
+    }
+
     // Get Bank public key
     if (recv(client_socket, &bank_pub_key, sizeof(ECC_Point), MSG_WAITALL) <= 0) {
         printf("Failed to receive Bank public key.\n");
+        free(buffer);
         close(client_socket);
         return 1;
     }
@@ -111,7 +130,7 @@ int main(void) {
     ECC_Int message_hash = ecc_int_from_bytes(hash_bytes);
 
     // Confirm signature using bank public key
-    if (!ecdsa_verify(&curve, &bank_pub_key, &message_hash, &signature.r, &signature.s)) {
+    if (!ecdsa_verify(&curve, &bank_ecdsa_pub_key, &message_hash, &signature.r, &signature.s)) {
         printf("Security Error: Bank ECDSA signature verification failed!\n");
         free(buffer);
         close(client_socket);
@@ -120,7 +139,10 @@ int main(void) {
 
     // Get shared secret: S = d_atm * Q_bank
     ECC_Point shared_secret;
-    ecdhe_compute_shared_secret(&curve, &atm_keys.private_key, &bank_pub_key, &shared_secret);
+    ecdhe_compute_shared_secret(&curve, &atm_keys.private_key, &bank_pub_key, &shared_secret);  
+
+    uint8_t mac_key[32];
+    sha256((const uint8_t *)&shared_secret.x, sizeof(ECC_Int), mac_key);
 
     printf("Connected to bank! (ECDSA signature verified)\n");
 
@@ -162,14 +184,32 @@ int main(void) {
             printf("Invalid choice. Please enter 1, 2, 3, or 4.\n");
             continue;
         }
+
+        uint8_t mac[HMAC_SHA256_SIZE];
+        int mac_status = hmac_sha256(mac_key, sizeof(mac_key), (uint8_t *)buffer, BUFFER_SIZE, mac);
+
+        if (mac_status == 0) {
+            printf("Failed to calculate HMAC.\n");
+            break;
+        }
         
         // Encrypt the full buffer using DES and the ECC shared secret
         des_encrypt_buffer(buffer, BUFFER_SIZE, shared_secret.x.limb);
 
+        // Send encrypted data
         int send_value = send(client_socket, buffer, BUFFER_SIZE, 0);
 
         if (send_value < 0) {
             perror("send");
+
+            break;
+        }
+
+        // Send MAC
+        int send_mac_value = send(client_socket, mac, HMAC_SHA256_SIZE, 0);
+
+        if (send_mac_value < 0) {
+            perror("send mac");
 
             break;
         }
@@ -185,8 +225,23 @@ int main(void) {
             break;
         }
 
+        uint8_t received_mac[HMAC_SHA256_SIZE];
+
+        if (recv(client_socket, received_mac, HMAC_SHA256_SIZE, 0) != HMAC_SHA256_SIZE) {
+            printf("Failed to receive bank response HMAC.\n");
+            break;
+        }
+
         // Decrypt the full 1024 byte buffer
         des_decrypt_buffer(buffer, BUFFER_SIZE, shared_secret.x.limb);
+
+        int verify_result = hmac_sha256_verify(mac_key, sizeof(mac_key), (uint8_t *)buffer, BUFFER_SIZE, received_mac);
+
+        if (verify_result == 0) {
+            printf("Security Error: Bank response HMAC verification failed!\n");
+            break;
+        }
+
         buffer[BUFFER_SIZE - 1] = '\0';
 
         printf("Bank: %s\n", buffer);
