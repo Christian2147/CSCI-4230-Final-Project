@@ -49,13 +49,13 @@ int ecc_mod_inverse(const ECC_Int *a, const ECC_Int *p, ECC_Int *result);
 int ecc_is_on_curve(ECC_Curve *curve, ECC_Point *point);
 
 // Add 2 points
-ECC_Point ecc_point_add(ECC_Curve *curve, ECC_Point *p1, ECC_Point *p2);
+ECC_Point ecc_point_add(const ECC_Curve *curve, const ECC_Point *p1, const ECC_Point *p2);
 
 // Double a point
-ECC_Point ecc_point_double(ECC_Curve *curve, ECC_Point *point);
+ECC_Point ecc_point_double(const ECC_Curve *curve, const ECC_Point *point);
 
 // Multiply by scaler
-ECC_Point ecc_scalar_multiply(ECC_Curve *curve, const ECC_Int *scalar, ECC_Point *point);
+ECC_Point ecc_scalar_multiply(const ECC_Curve *curve, const ECC_Int *scalar, const ECC_Point *point);
 
 // Key generation functions
 ECC_Int ecc_generate_private_key(const ECC_Int *n);

@@ -357,7 +357,7 @@ int ecc_mod_inverse(const ECC_Int *a, const ECC_Int *p, ECC_Int *result) {
 }
 
 // Add 2 points on a given curve
-ECC_Point ecc_point_add(ECC_Curve *curve, ECC_Point *p1, ECC_Point *p2) {
+ECC_Point ecc_point_add(const ECC_Curve *curve, const ECC_Point *p1, const ECC_Point *p2) {
     // Infinity is identity element
     if (p1->infinity) {
         return *p2;
@@ -425,7 +425,7 @@ ECC_Point ecc_point_add(ECC_Curve *curve, ECC_Point *p1, ECC_Point *p2) {
 }
 
 // Double a point on a given curve
-ECC_Point ecc_point_double(ECC_Curve *curve, ECC_Point *point) {
+ECC_Point ecc_point_double(const ECC_Curve *curve, const ECC_Point *point) {
     // The point cant be infinity
     if (point->infinity) {
         ECC_Point infinity = ecc_point_infinity();
@@ -486,7 +486,7 @@ ECC_Point ecc_point_double(ECC_Curve *curve, ECC_Point *point) {
 }
 
 // Multiply a point by a scaler on a given curve
-ECC_Point ecc_scalar_multiply(ECC_Curve *curve, const ECC_Int *scalar, ECC_Point *point) {
+ECC_Point ecc_scalar_multiply(const ECC_Curve *curve, const ECC_Int *scalar, const ECC_Point *point) {
     ECC_Point result = ecc_point_infinity();
     ECC_Point current = *point;
 
