@@ -90,15 +90,15 @@ uint32_t feistel_function_F(uint32_t right_half, uint64_t subkey) {
         uint8_t six_bits = (uint8_t)((xor_result >> (42 - i * 6)) & 0x3F); // 0x3F is 00111111
 
         // The ROW consists of the 2 outer bits (bit 5 and bit 0)
-        uint8_t b1 = (six_bits >> 5) & 0x01; // Isolate bit 5 (b1)
-        uint8_t b6 = (six_bits & 0x01);       // Isolate bit 0 (b6)
-        uint8_t row = (b1 << 1) | b6;         // Combine: (b1, b6)
+        uint8_t b1 = (six_bits >> 5) & 0x01; 
+        uint8_t b6 = (six_bits & 0x01);       
+        uint8_t row = (b1 << 1) | b6;         
         
         // The COLUMN consists of the 4 inner bits (bits 4-1)
-        uint8_t col = (six_bits >> 1) & 0x0F; // Isolate bits 4,3,2,1
+        uint8_t col = (six_bits >> 1) & 0x0F;
 
         // Perform the lookup in the S-BOX
-        uint8_t s_value = S_BOX[i][row][col]; // s_value is a number from 0-15 (4 bits)
+        uint8_t s_value = S_BOX[i][row][col];
         
         // Add this 4-bit value to our output
         sbox_output |= ((uint32_t)s_value << (28 - i * 4));
@@ -153,8 +153,8 @@ uint64_t des_decrypt_block(uint64_t block, const uint64_t subkeys[16]) {
     uint32_t L = (uint32_t)(permuted_block >> 32);
     uint32_t R = (uint32_t)(permuted_block & 0xFFFFFFFF);
 
-    // 3. 16 Decryption Rounds (KEYS IN REVERSE ORDER)
-    for (int i = 15; i >= 0; i--) { // <-- THE ONLY DIFFERENCE
+    // 3. 16 Decryption Rounds (keys in reverse order)
+    for (int i = 15; i >= 0; i--) { 
         
         uint32_t F_result = feistel_function_F(R, subkeys[i]);
         uint32_t temp_L = L;
@@ -181,7 +181,7 @@ void generate_subkeys(uint64_t key, uint64_t subkeys[16]) {
     uint64_t key_56 = permute_bits(key, PC1, 64, 56);
 
     // 2. Split into C and D (28 bits each)
-    uint32_t C = (uint32_t)((key_56 >> 28) & 0x0FFFFFFF); // 0x0FFFFFFF is a mask of 28 '1' bits
+    uint32_t C = (uint32_t)((key_56 >> 28) & 0x0FFFFFFF); 
     uint32_t D = (uint32_t)(key_56 & 0x0FFFFFFF);
 
     // 3. 16 Key Generation Rounds
@@ -190,7 +190,7 @@ void generate_subkeys(uint64_t key, uint64_t subkeys[16]) {
         // 3a. Get the shift amount for this round
         int shift = KEY_SHIFTS[i];
 
-        // 3b. Perform a left rotation by 'shift' bits (on 28 bits)
+        // 3b. Perform a left rotation by shift bits (on 28 bits)
         C = ((C << shift) & 0x0FFFFFFF) | (C >> (28 - shift));
         D = ((D << shift) & 0x0FFFFFFF) | (D >> (28 - shift));
 
